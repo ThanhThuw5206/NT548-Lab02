@@ -1,0 +1,21 @@
+version: 0.2
+
+phases:
+  install:
+    runtime-versions:
+      python: '3.12'
+    commands:
+      - python -m pip install --disable-pip-version-check -r cloudformation/requirements-ci.txt
+  build:
+    commands:
+      - cfn-lint --regions "$AWS_REGION" --template cloudformation/network.yaml cloudformation/pipeline.yaml
+      - python cloudformation/prepare_build.py
+      - aws s3 cp cloudformation/build/taskcat/network.yaml "s3://$TASKCAT_BUCKET/nt548-lab02-cfn/network.yaml"
+      - (cd cloudformation/build/taskcat && taskcat test run --skip-upload --output-directory ../deploy/taskcat-report)
+
+artifacts:
+  base-directory: cloudformation/build/deploy
+  files:
+    - network.yaml
+    - network.parameters.json
+    - taskcat-report/**/*
