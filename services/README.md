@@ -50,3 +50,26 @@ kubectl --context kind-nt548-lab02 -n nt548-lab02 port-forward svc/orders 8081:8
 ```
 
 Trong một cửa sổ khác, chạy `Invoke-RestMethod 'http://localhost:8081/quote?product_id=notebook&quantity=2'`. Kết quả `total_vnd: 50000` xác nhận `orders` gọi được `products` qua Kubernetes Service.
+
+## Chạy pipeline Jenkins và SonarQube
+
+1. Tạo cụm kind theo bước trên. Jenkins kết nối với cụm `nt548-lab02` qua Docker network `kind`. Kiểm tra Docker có đủ RAM cho Jenkins, PostgreSQL, SonarQube và Kubernetes. Nếu SonarQube báo lỗi Elasticsearch khi khởi động, kiểm tra các giới hạn của máy Docker theo tài liệu. [Yêu cầu SonarQube Community Build](https://docs.sonarsource.com/sonarqube-community-build/server-installation/server-host-requirements)
+2. Từ gốc repo, sao chép `ci/.env.example` thành `ci/.env`. Đặt mật khẩu cơ sở dữ liệu cục bộ và điền số nhóm của Docker socket vào `DOCKER_GID`. Lệnh dưới đây in số nhóm từ Docker engine. Jenkins cần quyền sử dụng socket để build image và nạp chúng vào kind.
+
+   ```powershell
+   Copy-Item ci/.env.example ci/.env
+   docker run --rm -v /var/run/docker.sock:/var/run/docker.sock alpine:3.22 stat -c '%g' /var/run/docker.sock
+   docker compose --env-file ci/.env -f ci/compose.yaml up -d --build
+   docker compose --env-file ci/.env -f ci/compose.yaml exec jenkins cat /var/jenkins_home/secrets/initialAdminPassword
+   ```
+
+3. Mở Jenkins tại `http://localhost:8080`, dùng mật khẩu khởi tạo để hoàn thành wizard. Mở SonarQube tại `http://localhost:9000`, đăng nhập `admin/admin` lần đầu và đổi mật khẩu. Tạo một local project với project key `nt548-lab02-microservices`, rồi tạo project analysis token.
+4. Trong Jenkins, thêm credential loại **Secret text** với ID `sonarqube-token` và giá trị là token SonarQube. Tạo job dạng **Pipeline → Pipeline script from SCM → Git**, đặt URL repo GitHub, nhánh `*/main` và Script Path `Jenkinsfile`. Chọn **Build Now**. Có thể bật **Poll SCM** với lịch `H/5 * * * *` nếu muốn Jenkins tự chạy khi `main` có commit mới.
+5. Kiểm tra Jenkins đã chạy Test, SonarQube quality gate, Docker smoke test và Kubernetes rollout. SonarScanner chờ kết quả quality gate và dừng pipeline nếu phân tích không đạt. Jenkins gắn tag image theo commit SHA, nạp thẳng hai image vào kind rồi kiểm thử endpoint báo giá sau rollout. [Tham số SonarScanner](https://docs.sonarsource.com/sonarqube-community-build/analyzing-source-code/analysis-parameters/parameters-not-settable-in-ui)
+
+Lưu Jenkins Console Output, báo cáo `coverage.xml`, trạng thái quality gate trên SonarQube và phản hồi báo giá trên Kubernetes.
+
+```powershell
+docker compose --env-file ci/.env -f ci/compose.yaml down
+kind delete cluster --name nt548-lab02
+```
