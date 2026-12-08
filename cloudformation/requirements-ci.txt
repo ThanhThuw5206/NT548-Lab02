@@ -1,0 +1,4 @@
+cfn-lint==1.46.0
+taskcat==0.9.56
+# TaskCat imports pkg_resources at startup.
+setuptools==80.9.0
