@@ -1,0 +1,11 @@
+services:
+  jenkins:
+    environment:
+      JAVA_OPTS: -Djenkins.install.runSetupWizard=false -Xmx1g
+      JENKINS_VERIFY_PASSWORD: "${JENKINS_VERIFY_PASSWORD:?}"
+      JENKINS_VERIFY_SONAR_TOKEN: "${JENKINS_VERIFY_SONAR_TOKEN:?}"
+      JENKINS_VERIFY_GIT_URL: "${JENKINS_VERIFY_GIT_URL:?}"
+      JENKINS_VERIFY_GIT_REF: "${JENKINS_VERIFY_GIT_REF:?}"
+      JENKINS_VERIFY_GIT_SHA: "${JENKINS_VERIFY_GIT_SHA:?}"
+    volumes:
+      - ./verify/jenkins-init.groovy:/usr/share/jenkins/ref/init.groovy.d/verify.groovy:ro
