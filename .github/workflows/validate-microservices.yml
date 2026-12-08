@@ -1,0 +1,46 @@
+name: Verify microservices runtime
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'services/**'
+      - 'tests/**'
+      - 'scripts/**'
+      - 'k8s/**'
+      - '.dockerignore'
+      - '.github/workflows/validate-microservices.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    name: Test Docker and Kubernetes
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      IMAGE_TAG: ${{ github.sha }}
+      KIND_CLUSTER: nt548-lab02
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Run HTTP tests
+        run: python3 -m unittest discover -s tests -v
+      - name: Build and test Docker images
+        run: |
+          bash scripts/build-images.sh
+          bash scripts/test-docker.sh
+      - uses: helm/kind-action@ef37e7f390d99f746eb8b610417061a60e82a6cc # v1.14.0
+        with:
+          version: v0.31.0
+          kubectl_version: v1.35.0
+          cluster_name: nt548-lab02
+          wait: 120s
+      - name: Deploy and test via Kubernetes Services
+        run: bash scripts/deploy-kind.sh
+      - name: Show Kubernetes diagnostics
+        if: failure()
+        run: kubectl -n nt548-lab02 get pods,events -o wide

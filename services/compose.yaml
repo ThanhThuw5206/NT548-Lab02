@@ -1,0 +1,28 @@
+services:
+  products:
+    image: nt548-products:${IMAGE_TAG:-local}
+    build:
+      context: ..
+      dockerfile: services/products/Dockerfile
+    healthcheck:
+      test: [CMD, python, -c, "from urllib.request import urlopen; urlopen('http://127.0.0.1:8080/health', timeout=2).close()"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+  orders:
+    image: nt548-orders:${IMAGE_TAG:-local}
+    build:
+      context: ..
+      dockerfile: services/orders/Dockerfile
+    environment:
+      PRODUCTS_URL: http://products:8080
+    depends_on:
+      products:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${ORDERS_HOST_PORT:-8081}:8081"
+    healthcheck:
+      test: [CMD, python, -c, "from urllib.request import urlopen; urlopen('http://127.0.0.1:8081/health', timeout=2).close()"]
+      interval: 5s
+      timeout: 3s
+      retries: 12

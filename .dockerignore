@@ -1,0 +1,10 @@
+*
+!services/
+!services/common/
+!services/common/http_json.py
+!services/orders/
+!services/orders/app.py
+!services/orders/Dockerfile
+!services/products/
+!services/products/app.py
+!services/products/Dockerfile
