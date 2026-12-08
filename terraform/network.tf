@@ -1,16 +1,3 @@
-data "aws_availability_zones" "available" {
-  state = "available"
-
-  filter {
-    name   = "zone-type"
-    values = ["availability-zone"]
-  }
-}
-
-locals {
-  availability_zone = coalesce(var.availability_zone, sort(data.aws_availability_zones.available.names)[0])
-}
-
 resource "aws_vpc" "lab" {
   # checkov:skip=CKV2_AWS_11:This short-lived lab verifies NAT using a Session Manager HTTPS request. Flow Log storage is outside the lab scope.
   cidr_block           = var.vpc_cidr
@@ -28,7 +15,7 @@ resource "aws_default_security_group" "restricted" {
 
 resource "aws_subnet" "public" {
   vpc_id                  = aws_vpc.lab.id
-  availability_zone       = local.availability_zone
+  availability_zone       = var.availability_zone
   cidr_block              = var.public_subnet_cidr
   map_public_ip_on_launch = false
 
@@ -37,7 +24,7 @@ resource "aws_subnet" "public" {
 
 resource "aws_subnet" "private" {
   vpc_id                  = aws_vpc.lab.id
-  availability_zone       = local.availability_zone
+  availability_zone       = var.availability_zone
   cidr_block              = var.private_subnet_cidr
   map_public_ip_on_launch = false
 
