@@ -1,0 +1,3 @@
+bucket = "replace-with-your-state-bucket"
+key    = "nt548/lab02/cau1/terraform.tfstate"
+region = "ap-southeast-1"
