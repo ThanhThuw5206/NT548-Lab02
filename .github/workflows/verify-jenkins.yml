@@ -17,6 +17,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: verify-jenkins-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   verify:
     name: Run Jenkins pipeline on Linux

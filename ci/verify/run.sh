@@ -26,7 +26,7 @@ cleanup() {
 trap cleanup EXIT
 
 sonar=http://127.0.0.1:9000
-jenkins=http://127.0.0.1:8080/job/nt548-verification/lastBuild
+jenkins_job=http://127.0.0.1:8080/job/nt548-verification
 "${compose[@]}" up -d sonarqube
 "${compose[@]}" build jenkins
 
@@ -55,15 +55,34 @@ JENKINS_VERIFY_SONAR_TOKEN=$(
 printf '::add-mask::%s\n' "$JENKINS_VERIFY_SONAR_TOKEN"
 "${compose[@]}" up -d --no-build jenkins
 
+jenkins_token=
+for attempt in {1..45}; do
+  jenkins_token=$("${compose[@]}" exec -T jenkins cat /var/jenkins_home/verification-api-token 2>/dev/null || true)
+  if [[ -n "$jenkins_token" ]]; then
+    break
+  fi
+  sleep 2
+done
+if [[ -z "$jenkins_token" ]]; then
+  printf 'Jenkins initialization did not create an API token.\n' >&2
+  exit 1
+fi
+printf '::add-mask::%s\n' "$jenkins_token"
+
+curl -fsS --max-time 10 --retry 8 --retry-connrefused --retry-delay 2 \
+  --user "verify:$jenkins_token" "$jenkins_job/api/json" >/dev/null
+curl -fsS --max-time 10 --user "verify:$jenkins_token" --request POST "$jenkins_job/build?delay=0sec"
+printf 'Jenkins accepted the build request.\n'
+
 result=
 for attempt in {1..250}; do
-  result=$(curl -fsS --user "verify:$JENKINS_VERIFY_PASSWORD" "$jenkins/api/json" 2>/dev/null |
+  result=$(curl -fsS --max-time 5 --user "verify:$jenkins_token" "$jenkins_job/lastBuild/api/json" 2>/dev/null |
     jq -r '.result // empty' || true)
   if [[ -n "$result" ]]; then
     break
   fi
   sleep 3
 done
-curl -fsS --user "verify:$JENKINS_VERIFY_PASSWORD" "$jenkins/consoleText"
+curl -fsS --max-time 20 --user "verify:$jenkins_token" "$jenkins_job/lastBuild/consoleText"
 printf '\nJenkins result: %s\n' "$result"
 [[ "$result" == SUCCESS ]]

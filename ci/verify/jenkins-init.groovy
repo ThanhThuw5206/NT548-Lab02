@@ -1,7 +1,6 @@
 import com.cloudbees.plugins.credentials.CredentialsScope
 import com.cloudbees.plugins.credentials.SystemCredentialsProvider
 import com.cloudbees.plugins.credentials.domains.Domain
-import hudson.model.Cause
 import hudson.plugins.git.BranchSpec
 import hudson.plugins.git.GitSCM
 import hudson.plugins.git.UserRemoteConfig
@@ -10,13 +9,14 @@ import hudson.security.FullControlOnceLoggedInAuthorizationStrategy
 import hudson.security.HudsonPrivateSecurityRealm
 import hudson.util.Secret
 import jenkins.model.Jenkins
+import jenkins.security.ApiTokenProperty
 import org.jenkinsci.plugins.plaincredentials.impl.StringCredentialsImpl
 import org.jenkinsci.plugins.workflow.cps.CpsScmFlowDefinition
 import org.jenkinsci.plugins.workflow.job.WorkflowJob
 
 def jenkins = Jenkins.get()
 def realm = new HudsonPrivateSecurityRealm(false)
-realm.createAccount('verify', System.getenv('JENKINS_VERIFY_PASSWORD'))
+def user = realm.createAccount('verify', System.getenv('JENKINS_VERIFY_PASSWORD'))
 jenkins.setSecurityRealm(realm)
 def authorization = new FullControlOnceLoggedInAuthorizationStrategy()
 authorization.setAllowAnonymousRead(false)
@@ -44,4 +44,10 @@ def git = new GitSCM(
 def job = jenkins.createProject(WorkflowJob, 'nt548-verification')
 job.setDefinition(new CpsScmFlowDefinition(git, 'Jenkinsfile'))
 job.save()
-job.scheduleBuild2(0, new Cause.UserIdCause())
+
+def token = user.getProperty(ApiTokenProperty.class).generateNewToken('Lab verification').plainValue
+def tokenFile = new File(jenkins.getRootDir(), 'verification-api-token')
+tokenFile.createNewFile()
+tokenFile.setReadable(false, false)
+tokenFile.setReadable(true, true)
+tokenFile.text = token
