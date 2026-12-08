@@ -11,9 +11,13 @@ variable "name_prefix" {
 }
 
 variable "availability_zone" {
-  description = "Availability Zone used by both subnets. If null, use the first available zone in the Region."
+  description = "Existing Availability Zone in the selected Region used by both subnets."
   type        = string
-  default     = null
+
+  validation {
+    condition     = can(regex("^${var.aws_region}[a-z]$", var.availability_zone))
+    error_message = "The Availability Zone must belong to the selected AWS Region (for example, ap-southeast-1a)."
+  }
 }
 
 variable "vpc_cidr" {

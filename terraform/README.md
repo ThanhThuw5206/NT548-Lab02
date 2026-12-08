@@ -2,7 +2,7 @@
 
 EC2 nằm trong private subnet và chỉ mở chiều ra TCP 443. Private route table gửi lưu lượng Internet tới NAT Gateway. NAT Gateway dùng Elastic IP trong public subnet có đường ra Internet Gateway. Kết nối vào EC2 qua Systems Manager Session Manager.
 
-Các giá trị minh họa là Region `ap-southeast-1`, VPC `10.0.0.0/16`, public subnet `10.0.1.0/24`, private subnet `10.0.2.0/24` và EC2 `t3.micro`. Đối chiếu Region, CIDR, subnet, cấu hình EC2 và rule Security Group với Bài 1 trước khi triển khai. Có thể đặt `availability_zone` và `ami_id` trong `terraform.tfvars` nếu cần dùng lại giá trị cụ thể.
+Các giá trị minh họa là Region `ap-southeast-1`, AZ `ap-southeast-1a`, VPC `10.0.0.0/16`, public subnet `10.0.1.0/24`, private subnet `10.0.2.0/24` và EC2 `t3.micro`. Đối chiếu Region, AZ, CIDR, subnet, cấu hình EC2 và rule Security Group với Bài 1 trước khi triển khai. Đặt `availability_zone` theo AZ thực tế và khai báo `ami_id` nếu cần dùng một AMI cụ thể.
 
 ## Chuẩn bị trên AWS
 
