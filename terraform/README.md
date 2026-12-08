@@ -25,6 +25,36 @@ terraform -chdir=terraform show lab.tfplan
 terraform -chdir=terraform apply lab.tfplan
 ```
 
+## Chạy bằng GitHub Actions
+
+1. Trong IAM, thêm OIDC provider `https://token.actions.githubusercontent.com` với audience `sts.amazonaws.com`. Tạo IAM role cho GitHub Actions và dùng [trust policy mẫu](oidc-trust-policy.example.json) sau khi thay `<AWS_ACCOUNT_ID>`. Policy chỉ cho workflow chạy từ nhánh `main` của repo này assume role. GitHub đưa ID của chủ sở hữu và repo vào giá trị `sub`. [Tài liệu GitHub OIDC](https://docs.github.com/en/actions/reference/security/oidc#immutable-subject-claims)
+2. Cấp cho role triển khai quyền đọc và thay đổi tài nguyên VPC/EC2 của bài lab, `ssm:GetParameter` cho AMI công khai mặc định, và `iam:PassRole` giới hạn ở role EC2 dùng cho Session Manager. Với S3, cấp `s3:ListBucket`, `s3:GetObject` và `s3:PutObject` cho state theo phạm vi bucket và key của lab, cộng `s3:DeleteObject` cho file `.tflock`. [Quyền S3 backend](https://developer.hashicorp.com/terraform/language/backend/s3#permissions-required)
+3. Trong GitHub, vào **Settings → Secrets and variables → Actions → Variables**, rồi thêm các biến cấp repo dưới đây.
+
+| Biến | Giá trị |
+| --- | --- |
+| `AWS_ROLE_ARN` | ARN của IAM role dùng cho GitHub Actions |
+| `TF_STATE_BUCKET` | Tên S3 bucket chứa state |
+| `TF_STATE_REGION` | Region của S3 bucket |
+| `TF_INPUTS_JSON` | JSON chứa biến Terraform theo Bài 1 |
+| `TF_DEPLOY_ENABLED` | Đặt thành `true` để các thay đổi Terraform trên `main` tự triển khai |
+
+Ví dụ `TF_INPUTS_JSON`. Thay thông số theo Bài 1 và dùng tên instance profile đã tạo.
+
+```json
+{
+  "aws_region": "ap-southeast-1",
+  "availability_zone": "ap-southeast-1a",
+  "instance_profile_name": "nt548-lab02-ec2-ssm",
+  "vpc_cidr": "10.0.0.0/16",
+  "public_subnet_cidr": "10.0.1.0/24",
+  "private_subnet_cidr": "10.0.2.0/24",
+  "instance_type": "t3.micro"
+}
+```
+
+Pull request chạy `fmt`, `validate` và Checkov. Để chạy lần đầu sau khi đặt các biến AWS, vào **Actions → Terraform - Cau 1 → Run workflow**, chọn `main` và xem log của từng job. Job triển khai tạo một plan và apply chính plan đó. Dùng cùng key `nt548/lab02/cau1/terraform.tfstate` khi cần xem output hoặc dọn tài nguyên từ máy cá nhân.
+
 ## Kiểm tra sau triển khai
 
 1. Chạy `terraform -chdir=terraform output` để lấy ID của VPC, route tables, NAT Gateway và EC2.
