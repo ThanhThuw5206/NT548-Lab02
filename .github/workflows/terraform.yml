@@ -92,6 +92,8 @@ jobs:
           role-to-assume: ${{ vars.AWS_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
           role-session-name: terraform-${{ github.run_id }}
+      - name: Verify the AWS deployment identity
+        run: aws sts get-caller-identity --query '{Account:Account,Role:Arn}' --output json
       - name: Initialize the S3 backend
         env:
           TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
