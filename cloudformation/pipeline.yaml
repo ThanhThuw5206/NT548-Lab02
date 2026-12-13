@@ -175,6 +175,7 @@ Resources:
                   - cloudformation:DescribeStacks
                   - cloudformation:DescribeStackEvents
                   - cloudformation:DescribeStackResources
+                  - cloudformation:ListStacks
                   - cloudformation:ListStackResources
                   - cloudformation:GetTemplateSummary
                   - cloudformation:ValidateTemplate
