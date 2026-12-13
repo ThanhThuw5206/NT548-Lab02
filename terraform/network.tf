@@ -4,7 +4,10 @@ resource "aws_vpc" "lab" {
   enable_dns_support   = true
   enable_dns_hostnames = true
 
-  tags = { Name = "${var.name_prefix}-vpc" }
+  tags = {
+    Name      = "${var.name_prefix}-vpc"
+    ManagedBy = "Terraform"
+  }
 }
 
 resource "aws_default_security_group" "restricted" {
